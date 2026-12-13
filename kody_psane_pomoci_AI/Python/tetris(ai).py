@@ -5,8 +5,8 @@ import os
 import copy
 
 COLS = 10
-ROWS = 20
-CELL = 30
+ROWS = 45
+CELL = 15
 WIDTH = COLS * CELL
 HEIGHT = ROWS * CELL
 SIDE_WIDTH = 220
@@ -78,7 +78,7 @@ class TetrisAI:
             self.generation = 1
 
         self.generation_scores = []
-        self.speed = 30  # ms mezi tahy AI - sniž pro rychlejší učení, zvyš pro sledování
+        self.speed = 1  # ms mezi tahy AI - sniž pro rychlejší učení, zvyš pro sledování
         self.root.bind("s", lambda e: self.toggle_speed())
         self.root.bind("S", lambda e: self.toggle_speed())
 
