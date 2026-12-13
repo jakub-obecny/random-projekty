@@ -5,8 +5,8 @@ import os
 import copy
 
 COLS = 10
-ROWS = 45
-CELL = 15
+ROWS = 20
+CELL = 30
 WIDTH = COLS * CELL
 HEIGHT = ROWS * CELL
 SIDE_WIDTH = 220
