@@ -281,11 +281,11 @@ ESP32 sketch pro webové poznámky.
 
 <br/>
 
-Jednoduchá nekonečná hra podobná offline dinosauru. Zvyšuje skóre a rychlost, generuje kaktusy i ptáky a podporuje skok, skrčení, pauzu a restart.
+Jednoduchá nekonečná hra podobná offline dinosauru. Hlavní menu nabízí start, návod a ukončení; hra zvyšuje skóre a rychlost a generuje kaktusy i ptáky.
 
 - 📄 Soubor: `kody_psane_pomoci_AI/Python/dino.py`
 - 📦 Závislost: `blessed`
-- 🎮 Ovládání: `SPACE` nebo `↑` skok, `↓` skrčení, `P` pauza, `R` restart, `Q` ukončení
+- 🎮 Ovládání: `SPACE` nebo `↑` skok, `↓` skrčení pod ptáky, `P` pauza, `M` hlavní menu, `R` restart po nárazu, `Q` ukončení
 
 </details>
 

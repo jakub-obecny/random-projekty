@@ -14,9 +14,10 @@ GROUND_Y = 10
 STANDING_TOP = GROUND_Y - 4
 DUCKING_TOP = GROUND_Y - 2
 DINO_X = 7
+DUCK_DURATION = 0.35
 
 STANDING_DINO = ("  _  ", r" / \ ", "  o  ", "/|_| ")
-DUCKING_DINO = ("      ", "      ", "  _  ", "/|_| ")
+DUCKING_DINO = ("  __ ", "/|___")
 
 
 class DinoGame:
@@ -28,6 +29,7 @@ class DinoGame:
         self.dino_y = float(STANDING_TOP)
         self.jump_velocity = 0.0
         self.ducking = False
+        self.duck_time = 0.0
         self.obstacles: list[dict[str, float | str]] = []
         self.score = 0.0
         self.speed = 16.0
@@ -44,11 +46,16 @@ class DinoGame:
             return
         if self.standing and not self.ducking:
             self.jump_velocity = -18.0
+            self.duck_time = 0.0
 
     def set_duck(self, ducking: bool) -> None:
         if self.game_over or self.paused:
             return
-        self.ducking = ducking and self.standing
+        if ducking and self.standing:
+            self.duck_time = DUCK_DURATION
+        elif not ducking:
+            self.duck_time = 0.0
+        self.ducking = self.duck_time > 0 and self.standing
 
     def toggle_pause(self) -> None:
         if not self.game_over:
@@ -57,7 +64,9 @@ class DinoGame:
     def spawn_obstacle(self) -> None:
         kind = self.random.choice(("cactus", "cactus", "bird"))
         if kind == "bird":
-            self.obstacles.append({"x": float(WIDTH), "kind": "bird", "top": 6.0, "height": 1.0})
+            self.obstacles.append(
+                {"x": float(WIDTH), "kind": "bird", "top": float(GROUND_Y - 3), "height": 1.0}
+            )
         else:
             height = self.random.choice((1.0, 2.0))
             self.obstacles.append(
@@ -83,6 +92,10 @@ class DinoGame:
                 self.dino_y = float(STANDING_TOP)
                 self.jump_velocity = 0.0
 
+        if self.duck_time > 0:
+            self.duck_time = max(0.0, self.duck_time - dt)
+        self.ducking = self.duck_time > 0 and self.standing
+
         for obstacle in self.obstacles:
             obstacle["x"] = float(obstacle["x"]) - self.speed * dt
         self.obstacles = [obstacle for obstacle in self.obstacles if float(obstacle["x"]) > -3]
@@ -94,7 +107,7 @@ class DinoGame:
 
         for obstacle in self.obstacles:
             obstacle_left = int(float(obstacle["x"]))
-            obstacle_right = obstacle_left + (1 if obstacle["kind"] == "bird" else 2)
+            obstacle_right = obstacle_left + 2
             obstacle_top = int(float(obstacle["top"]))
             obstacle_height = int(float(obstacle["height"]))
             obstacle_bottom = obstacle_top + obstacle_height - 1
@@ -150,7 +163,7 @@ class DinoGame:
         return ["".join(row).rstrip() for row in grid]
 
 
-def draw(term: Terminal, game: DinoGame) -> None:
+def draw_game(term: Terminal, game: DinoGame) -> None:
     output = [term.clear]
     frame = game.frame()
 
@@ -165,14 +178,25 @@ def draw(term: Terminal, game: DinoGame) -> None:
         output.append(text)
 
     status_row = top + len(frame) + 2
-    if game.game_over:
-        status = "GAME OVER  -  R: restart  Q: quit"
-    elif game.paused:
+    if game.paused:
         status = "PAUSED  -  P: resume  Q: quit"
     else:
-        status = "SPACE/UP: jump  DOWN: duck  P: pause  Q: quit"
+        status = "SPACE/UP: jump  DOWN: duck  P: pause  M: menu  Q: quit"
     output.append(term.move_yx(status_row, left))
     output.append(status)
+
+    print("".join(output), end="", flush=True)
+
+
+def draw_page(term: Terminal, title: str, lines: tuple[str, ...]) -> None:
+    output = [term.clear]
+    content = (title, "", *lines)
+    top = max(0, (term.height - len(content)) // 2)
+
+    for row, text in enumerate(content):
+        left = max(0, (term.width - len(text)) // 2)
+        output.append(term.move_yx(top + row, left))
+        output.append(text)
 
     print("".join(output), end="", flush=True)
 
@@ -188,6 +212,9 @@ def key_name(key: object) -> str:
 def main() -> None:
     term = Terminal()
     game = DinoGame()
+    screen = "menu"
+    menu_selection = 0
+    menu_items = ("Start game", "How to play", "Quit")
 
     with term.fullscreen(), term.hidden_cursor(), term.cbreak():
         previous = time.monotonic()
@@ -199,26 +226,89 @@ def main() -> None:
             key = term.inkey(timeout=dt)
             name = key_name(key)
 
+            if screen == "menu":
+                draw_page(
+                    term,
+                    "DINO RUN",
+                    (
+                        "A tiny terminal runner",
+                        "",
+                        *(f"{'>' if index == menu_selection else ' '} {item}" for index, item in enumerate(menu_items)),
+                        "",
+                        "UP/DOWN: select  ENTER: confirm  Q: quit",
+                    ),
+                )
+                if name in ("q", "\x03"):
+                    break
+                if name in ("up", "key_up", "w"):
+                    menu_selection = (menu_selection - 1) % len(menu_items)
+                elif name in ("down", "key_down", "s"):
+                    menu_selection = (menu_selection + 1) % len(menu_items)
+                elif name in ("1", "2", "3"):
+                    menu_selection = int(name) - 1
+                elif name in ("\n", "\r", "key_enter", " "):
+                    if menu_selection == 0:
+                        game.reset()
+                        screen = "playing"
+                    elif menu_selection == 1:
+                        screen = "controls"
+                    else:
+                        break
+                continue
+
+            if screen == "controls":
+                draw_page(
+                    term,
+                    "HOW TO PLAY",
+                    (
+                        "SPACE or UP: jump over cacti and birds",
+                        "Hold/repeat DOWN: duck under low-flying birds",
+                        "P: pause or resume",
+                        "M: return to the main menu",
+                        "Q: quit",
+                        "",
+                        "Press ENTER or ESC to go back",
+                    ),
+                )
+                if name in ("\n", "\r", "key_enter", "escape", "key_escape", "q"):
+                    screen = "menu"
+                continue
+
             if name in ("q", "\x03"):
                 break
             if game.game_over:
-                if name in ("r", " "):
+                draw_page(
+                    term,
+                    "GAME OVER",
+                    (
+                        f"Score: {int(game.score)}",
+                        "",
+                        "R or ENTER: try again",
+                        "M: main menu",
+                        "Q: quit",
+                    ),
+                )
+                if name in ("r", "\n", "\r", "key_enter", " "):
                     game.reset()
                     previous = time.monotonic()
-                draw(term, game)
+                    screen = "playing"
+                elif name == "m":
+                    screen = "menu"
                 continue
-            if name in ("p",):
-                game.toggle_pause()
-            elif name in (" ", "\n", "k", "up", "key_up"):
-                game.jump()
+
+            if name == "m":
+                screen = "menu"
                 game.set_duck(False)
+                continue
+            if name == "p":
+                game.toggle_pause()
+            elif name in (" ", "\n", "\r", "key_enter", "k", "up", "key_up"):
+                game.jump()
             elif name in ("down", "j", "key_down"):
                 game.set_duck(True)
-            elif name in ("u", "escape"):
-                game.set_duck(False)
 
             game.update(dt)
-            draw(term, game)
+            draw_game(term, game)
 
 
 if __name__ == "__main__":
