@@ -1,0 +1,78 @@
+name: Build all native projects
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64
+            runner: ubuntu-24.04
+          - target: linux-arm64
+            runner: ubuntu-24.04-arm
+          - target: windows-x86_64
+            runner: windows-2025
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Linux build tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes patchelf python3-tk tk-dev
+
+      - name: Install Nuitka
+        run: python -m pip install "Nuitka==4.4.4"
+
+      - name: Check Python syntax
+        run: python tools/build_python.py --check
+
+      - name: Build native executables
+        run: python tools/build_python.py --build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-${{ matrix.target }}
+          path: |
+            kody_psane_pomoci_AI/Python/dist/${{ matrix.target }}/*
+            kody_psane_rucne/Python/dist/${{ matrix.target }}/*
+          if-no-files-found: error
+
+  build-c:
+    name: C projects
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate missing Makefiles
+        run: python tools/update_makefiles.py
+
+      - name: Build C and C++ projects
+        shell: bash
+        run: |
+          set -e
+          while IFS= read -r -d '' makefile; do
+            directory=$(dirname "$makefile")
+            if find "$directory" -maxdepth 1 -type f \( -name '*.c' -o -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' \) -print -quit | grep -q .; then
+              make -C "$directory"
+            fi
+          done < <(find . -type f -name Makefile -print0)
