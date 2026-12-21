@@ -83,6 +83,8 @@ random-projekty/
     ├── Python/
     │   ├── tetris.py
     │   ├── tetris(ai).py
+    │   ├── dino.py
+    │   ├── requirements.txt
     │   └── algoritmus(komprese souboru)-v2/
     ├── converter/
     ├── game_of_life/
@@ -110,6 +112,7 @@ flowchart TD
     AA --> AA1[poznamky-web1]
     AP --> AP1[tetris]
     AP --> AP2[komprese v2]
+    AP --> AP3[DINO hra]
     AC --> AC1[converter]
     AC --> AC2[game_of_life]
     AC --> AC3[mandelbrot BMP/JPG]
@@ -274,6 +277,19 @@ ESP32 sketch pro webové poznámky.
 </details>
 
 <details>
+<summary><b>🦖 DINO</b> – hra pro terminál</summary>
+
+<br/>
+
+Jednoduchá nekonečná hra podobná offline dinosauru. Zvyšuje skóre a rychlost, generuje kaktusy i ptáky a podporuje skok, skrčení, pauzu a restart.
+
+- 📄 Soubor: `kody_psane_pomoci_AI/Python/dino.py`
+- 📦 Závislost: `blessed`
+- 🎮 Ovládání: `SPACE` nebo `↑` skok, `↓` skrčení, `P` pauza, `R` restart, `Q` ukončení
+
+</details>
+
+<details>
 <summary><b>🗜️ Komprese souboru v2</b> – vylepšený algoritmus</summary>
 
 <br/>
@@ -379,6 +395,10 @@ cd random-projekty
 
 ```bash
 cd kody_psane_pomoci_AI/Python
+python -m pip install -r requirements.txt
+python dino.py
+
+# nebo
 python tetris.py
 ```
 
