@@ -130,13 +130,28 @@ flowchart TD
 
 ## 🤖 Automatické Makefiley
 
-Nové C, C++ a Arduino projekty mohou získat Makefile automaticky:
+Nové C a C++ projekty mohou získat Makefile automaticky:
 
 ```bash
 python3 tools/update_makefiles.py
 ```
 
-Generátor doplní chybějící Makefiley, aktualizuje jen předdefinované štartovací šablony a vlastní Makefiley nechá beze změny. C/C++ projekty sestaví varianty podle přítomných zdrojů a knihoven; Arduino projekty dostanou šablonu pro Arduino CLI.
+Generátor doplní chybějící Makefiley, aktualizuje jen předdefinované startovací šablony a vlastní Makefiley nechá beze změny. C/C++ projekty sestaví varianty podle přítomných zdrojů a knihoven.
+
+### 🐍 Nativní Python buildy
+
+Pro desktopové Python aplikace lze lokálně spustit:
+
+```bash
+cd kody_psane_pomoci_AI/Python
+python -m pip install Nuitka==4.4.4
+make check
+make build
+```
+
+`make build` používá Nuitka a vytváří samostatné spustitelné soubory pro aktuální systém a procesor. Makefile je také v `kody_psane_rucne/Python`. Záměrně jsou zahrnuté jen dvě Tetris hry a PC kalkulačka; skripty pro Raspberry Pi Pico, dlouhotrvající trénink AI a programy generující či dekomprimující velmi velké soubory se do binárek nezahrnují.
+
+Workflow **Build all native projects** se spustí automaticky po každém pushnutém commitu a lze jej spustit i ručně v GitHub Actions. Na runneru doplní chybějící Makefiley, sestaví C/C++ projekty a vytvoří Python artefakty pro Linux x86_64, Linux ARM64 a Windows x86_64. Windows ARM64 není v této konfiguraci podporován. Arduino projekty zůstávají mimo tento workflow.
 
 ---
 
