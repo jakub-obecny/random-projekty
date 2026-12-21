@@ -128,6 +128,16 @@ flowchart TD
 | **Jazyky** | Python, Arduino (C++) | Python, C, Arduino (C++) |
 | **Cíl** | naučit se to a vyzkoušet | rychle získat funkční prototyp |
 
+## 🤖 Automatické Makefiley
+
+Nové C, C++ a Arduino projekty mohou získat Makefile automaticky:
+
+```bash
+python3 tools/update_makefiles.py
+```
+
+Generátor doplní chybějící Makefiley, aktualizuje jen předdefinované štartovací šablony a vlastní Makefiley nechá beze změny. C/C++ projekty sestaví varianty podle přítomných zdrojů a knihoven; Arduino projekty dostanou šablonu pro Arduino CLI.
+
 ---
 
 ## ✍️ Ručně psané (`kody_psane_rucne/`)
